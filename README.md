@@ -186,10 +186,74 @@ npm run mcp:qr
 - `logs/qr-current*.png`（QR Monitor 当前二维码）
 - `logs/qr-<domain>-<port>-<timestamp>.png`（QR Monitor 历史二维码）
 
+## OpenClaw Skill Wrapper
+
+项目新增了一个 OpenClaw 友好的包装 CLI：`web-login-skill.js`，并复用了现有 `login_web.js` 与 `.web-login-cli/sessions` 会话文件。
+
+站点能力配置文件：
+
+- `src/skill/sites.json`
+- 关键字段：
+  - `loginUrl`
+  - `supportsQr`（可扫码/不可扫码）
+  - `aliases`
+  - `detection`（登录入口、二维码切换/定位 selectors 与关键词）
+  - `successCriteria`（认证 cookie、登录成功 DOM/URL 规则）
+  - `cookieDomainAllowlist`（导出与落盘时允许保留的 cookie 域名）
+
+示例命令：
+
+```bash
+# 使用站点 key 登录（会委托给现有 login_web.js）
+node web-login-skill.js login --site taobao
+
+# 使用 URL 登录
+node web-login-skill.js login --url https://example.com
+
+# 导出 cookies（puppeteer 格式）
+node web-login-skill.js export --site taobao --format puppeteer
+
+# 查看状态（cookie 文件、mtime、数量、supportsQr、解析后的 domain/url）
+node web-login-skill.js status --site taobao
+
+# 安全清理（仅清理目标域名相关文件，需确认）
+node web-login-skill.js clear --site taobao --yes
+
+# 一句话模式（显式 chat）
+node web-login-skill.js chat "帮我登录淘宝并导出 cookies"
+
+# 一句话模式（隐式 chat，不写命令）
+node web-login-skill.js "帮我查看淘宝登录状态"
+```
+
+一句话模式支持识别动作：`登录` / `状态` / `导出` / `清理`。
+可在一句话中组合多个动作（例如“登录并导出”）；会按句子顺序执行。
+
+`export --format puppeteer` 返回 JSON：
+
+```json
+{
+  "cookies": [],
+  "cookieCountOriginal": 20,
+  "cookieCountExported": 15,
+  "cookieFilteredOutCount": 5,
+  "cookieDomainAllowlist": ["taobao.com", "tmall.com"],
+  "setCookieSnippet": "await page.setCookie(...cookies);"
+}
+```
+
+说明：`cookies` 会按站点 `cookieDomainAllowlist` 过滤，避免把无关跨域 cookie 导出给自动化脚本。
+
+OpenClaw skill 说明见：
+
+- `openclaw-skill/SKILL.md`
+
 ## Bin Command
 
 安装后可使用：
 
 ```bash
 npx login-web https://www.instagram.com
+# or
+npx web-login-skill status --site taobao
 ```
